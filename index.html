@@ -433,7 +433,7 @@ html.imprimiendo,html.imprimiendo body{background:#fff!important;transition:none
 <script>
 'use strict';
 /* ============ Constantes ============ */
-const APP_VER = '3.7';
+const APP_VER = '3.7.1';
 const NOVEDADES = [
   ['3.7', 'Finanzas: estado de cuenta del mes con saldo inicial, ingresos, gastos y saldo al cierre, y detalle de ingresos'],
   ['3.6', 'Conteo de caja con botones + y − por denominación · Guardar conteo en bitácora y cuadrarlo contra los movimientos de caja chica con fecha y hora'],
@@ -1240,13 +1240,13 @@ function exportarFinanzas() {
   const html = `<div class="pr">
     <div class="ph"><div><div class="pt1">Finanzas del condominio</div><div class="pt2">${esc(c.nombre)} · ${esc(mesLabel(m))}</div></div>
       <div class="pmeta">Administración ${esc(perLabel(c.anio))}<br>Administra: ${esc(casaLabel(c.casaAdmin))}<br>Generado ${esc(fdt(new Date().toISOString()))} por ${esc(quien())}</div></div>
-    <div class="pk">${Object.keys(CUENTAS).map(k => `<div><span>${esc(CUENTAS[k])}</span><b>${money(saldoCuenta(k))}</b></div>`).join('')}<div><span>Gastos de ${esc(mesLabel(m))}</span><b>${money(total)}</b></div></div>    ${(() => { const F = flujoMes(m); return `<h4>Estado de cuenta de ${esc(mesLabel(m))}</h4><table class="ptab pflu"><thead><tr><th></th>${F.ks.map(k => `<th class="r">${esc(CUENTAS[k])}</th>`).join('')}<th class="r">Total</th></tr></thead><tbody>
+    <div class="pk">${Object.keys(CUENTAS).map(k => `<div><span>${esc(CUENTAS[k])}</span><b>${money(saldoCuenta(k))}</b></div>`).join('')}<div><span>Gastos de ${esc(mesLabel(m))}</span><b>${money(total)}</b>${(() => { const cd = sum(g.filter(x => x.cuenta === 'condomino')); return cd ? `<span style="margin-top:2px">De cajas ${money(total - cd)} · condóminos ${money(cd)}</span>` : ''; })()}</div></div>    ${(() => { const F = flujoMes(m); return `<h4>Estado de cuenta de ${esc(mesLabel(m))}</h4><table class="ptab pflu"><thead><tr><th></th>${F.ks.map(k => `<th class="r">${esc(CUENTAS[k])}</th>`).join('')}<th class="r">Total</th></tr></thead><tbody>
       <tr><td>Saldo al inicio del mes</td>${F.ks.map(k => `<td class="r nw">${money(F.por[k].inicio)}</td>`).join('')}<td class="r nw"><b>${money(F.inicio)}</b></td></tr>
       <tr><td>+ Ingresos</td>${F.ks.map(k => `<td class="r nw">${money(F.por[k].ent)}</td>`).join('')}<td class="r nw"><b>${money(F.ent)}</b></td></tr>
       <tr><td>− Gastos</td>${F.ks.map(k => `<td class="r nw">${money(F.por[k].sal)}</td>`).join('')}<td class="r nw"><b>${money(F.sal)}</b></td></tr>
       ${F.ks.some(k => F.por[k].tin || F.por[k].tout) ? `<tr><td class="pm">± Traspasos entre cajas</td>${F.ks.map(k => `<td class="r nw pm">${money(F.por[k].tin - F.por[k].tout)}</td>`).join('')}<td class="r nw pm">${money(0)}</td></tr>` : ''}
       <tr class="ptot"><td>Saldo al cierre</td>${F.ks.map(k => `<td class="r nw">${money(F.por[k].cierre)}</td>`).join('')}<td class="r nw">${money(F.cierre)}</td></tr></tbody></table>
-      ${F.condo ? `<p class="pm">Los condóminos pagaron de su bolsa ${money(F.condo)} en gastos; eso no salió de las cajas.</p>` : ''}
+      ${F.condo ? `<p class="pm">Los gastos del mes suman ${money(F.sal + F.condo)}: ${money(F.sal)} salieron de las cajas y ${money(F.condo)} los pagaron condóminos de su bolsa (a cuenta de cuotas o por reembolsar).</p>` : ''}
       <h4 style="margin-top:12px">Ingresos de ${esc(mesLabel(m))}</h4><table class="ptab"><thead><tr><th>Concepto</th><th>De</th><th>Entró a</th><th class="r">Monto</th></tr></thead><tbody>
       ${F.ingresos.length ? F.ingresos.map(x => `<tr><td>${esc(x.concepto)}</td><td>${esc(x.origen)}</td><td>${esc(x.caja)}</td><td class="r nw">${money(x.monto)}</td></tr>`).join('') : '<tr><td colspan="4" class="pm">Sin ingresos</td></tr>'}
       <tr class="ptot"><td colspan="3">Total</td><td class="r nw">${money(sum(F.ingresos, x => x.monto))}</td></tr></tbody></table><div style="height:12px"></div>`; })()}
@@ -1295,7 +1295,7 @@ function flujoHtml(m) {
       <tr><td>− Gastos</td>${F.ks.map(k => `<td class="num">${money(F.por[k].sal)}</td>`).join('')}<td class="num"><b>${money(F.sal)}</b></td></tr>
       ${F.ks.some(k => F.por[k].tin || F.por[k].tout) ? `<tr><td class="muted">± Traspasos entre cajas</td>${F.ks.map(k => `<td class="num muted">${money(F.por[k].tin - F.por[k].tout)}</td>`).join('')}<td class="num muted">${money(0)}</td></tr>` : ''}
     </tbody><tfoot><tr><td>Saldo al cierre</td>${F.ks.map(k => `<td class="num">${money(F.por[k].cierre)}</td>`).join('')}<td class="num">${money(F.cierre)}</td></tr></tfoot></table></div>
-    ${F.condo ? `<p class="small muted mt">Además, los condóminos pagaron de su bolsa ${money(F.condo)} en gastos (a cuenta de cuotas o por reembolsar); eso no salió de las cajas.</p>` : ''}</div>
+    ${F.condo ? `<p class="small muted mt">Los gastos del mes suman ${money(F.sal + F.condo)}: ${money(F.sal)} salieron de las cajas y ${money(F.condo)} los pagaron condóminos de su bolsa (a cuenta de cuotas o por reembolsar).</p>` : ''}</div>
   <div class="card"><h3>Ingresos de ${esc(mesLabel(m))}</h3>
     ${table([{ h: 'Concepto', f: x => esc(x.concepto) }, { h: 'De', f: x => esc(x.origen) }, { h: 'Entró a', f: x => esc(x.caja) }, { h: 'Monto', num: 1, f: x => money(x.monto) }], F.ingresos, ['Total', '', '', money(sum(F.ingresos, x => x.monto))], 'Sin ingresos este mes')}</div>`;
 }
@@ -1305,7 +1305,7 @@ V.finanzas = () => {
   const porCat = CATS.map(c => [c, sum(g.filter(x => x.categoria === c))]).filter(x => x[1] > 0);
   const total = sum(g);
   return `<div class="sect"><h2>Finanzas del condominio</h2><div class="row" style="align-items:flex-end">${mesFiltro('finMes')}<button class="btn primary" onclick="exportarFinanzas()">${ic('file')} Exportar PDF</button></div></div>
-  <div class="kpis">${Object.keys(CUENTAS).map(k => kpi(CUENTAS[k], money(saldoCuenta(k)), saldoCuenta(k) < 0 ? 'bad' : '')).join('')}${kpi('Gastos de ' + mesLabel(m), money(total))}</div>
+  <div class="kpis">${Object.keys(CUENTAS).map(k => kpi(CUENTAS[k], money(saldoCuenta(k)), saldoCuenta(k) < 0 ? 'bad' : '')).join('')}${kpi('Gastos de ' + mesLabel(m), money(total), '', (() => { const cd = sum(g.filter(x => x.cuenta === 'condomino')); return cd ? 'De cajas ' + money(total - cd) + ' · pagados por condóminos ' + money(cd) : ''; })())}</div>
   ${flujoHtml(m)}
   <div class="grid2"><div class="card"><h3>Gastos por categoría</h3>${porCat.length ? porCat.map(([c, v]) => `<div class="row sp small" style="margin:.35rem 0"><span>${esc(c)}</span><b>${money(v)}</b></div><div class="bar"><i style="width:${Math.round(v / total * 100)}%"></i></div>`).join('') : '<p class="muted">Sin gastos este mes</p>'}</div>
   <div class="card"><h3>Estado de cuenta por casa</h3>${Array.from({ length: NUM_CASAS }, (_, i) => { const s = saldoCasa(i + 1); return `<div class="row sp" style="margin:.3rem 0"><span>Casa ${i + 1}</span>${s > 0.009 ? `<span class="tag warn">Debe ${money(s)}</span>` : s < -0.009 ? `<span class="tag ok">A favor ${money(-s)}</span>` : '<span class="tag ok">Al corriente</span>'}</div>`; }).join('')}</div></div>
