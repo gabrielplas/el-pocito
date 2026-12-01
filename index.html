@@ -433,7 +433,7 @@ html.imprimiendo,html.imprimiendo body{background:#fff!important;transition:none
 <script>
 'use strict';
 /* ============ Constantes ============ */
-const APP_VER = '3.6.1';
+const APP_VER = '3.6.2';
 const NOVEDADES = [
   ['3.6', 'Conteo de caja con botones + y − por denominación · Guardar conteo en bitácora y cuadrarlo contra los movimientos de caja chica con fecha y hora'],
   ['3.5', 'Finanzas: exportar el reporte del mes en PDF'],
@@ -946,6 +946,7 @@ async function verificarPin(t, pin) {
   LS.set('pocito_ses', SES); logEv('Inició sesión', viaServidor ? 'validado en el servidor' : 'sin conexión'); LOGIN.paso = 'inicio'; UI.view = null; render();
   if (viaServidor) { S.lastPull = S.lastPull || null; sync(); }
 }
+function reautenticar() { if (!SES) return; const t = { ...SES }; delete t.turnoId; loginPin(t, (t.tipo === 'casa' ? (t.nombre ? t.nombre + ' · ' : '') + 'Casa ' + t.casa : t.tipo === 'caseta' ? vigName(t.vigilanteId) : 'Sistema') + ' · reconectar'); }
 function logout() { if (SES) logEv('Cerró sesión'); LS.del('pocito_modo'); quitarSuscripcion(); setTimeout(() => AUTH.clear(), 1500); SES = null; LS.del('pocito_ses'); UI.view = null; render(); }
 
 /* ============ Iconos ============ */
@@ -1031,7 +1032,7 @@ function render(fromSync) {
     <button onclick="toggleTheme()" title="${theme() === 'light' ? 'Modo oscuro' : 'Modo claro'}" aria-label="Cambiar tema">${ic(theme() === 'light' ? 'moon' : 'sun')}</button>
     ${isCaseta() ? `<button onclick="A.entregarTurno()">${ic('clock')}<span class="hide-s">Entregar turno</span></button>` : `<button onclick="logout()" title="Salir">${ic('logout')}<span class="hide-s">Salir</span></button>`}</header>
     ${esCasaAdmin() ? `<div class="modoSeg"><button class="${modoAdmin() ? '' : 'on'}" onclick="${modoAdmin() ? "cambiarModo('casa')" : ''}">${ic('home')}<span>Mi casa</span></button><button class="${modoAdmin() ? 'on adm' : ''}" onclick="${modoAdmin() ? '' : "cambiarModo('admin')"}">${ic('grid')}<span>Administración</span>${!modoAdmin() && pendientesAdmin() ? `<i>${pendientesAdmin()}</i>` : ''}</button></div>` : ''}
-    <main>${!syncCfg().url ? `<div class="notice">${ic('alert')} <b>Este dispositivo no está conectado a la nube.</b> Lo que se capture aquí no lo verán las demás casas ni el administrador. <button class="link" onclick="A.conectarLink()">Conectar ahora</button></div>` : syncState.ok === false ? `<div class="notice">${ic('alert')} Sin conexión con la nube: ${esc(syncState.msg.replace('Sin conexión con la nube: ', ''))} <button class="link" onclick="syncNow()">Reintentar</button></div>` : ''}${alertas.map(a => `<div class="alert"><span>EMERGENCIA: ${esc(casaLabel(a.casa))} pidió ayuda · ${fdt(a.fecha)}${a.nota ? ' · ' + esc(a.nota) : ''}</span><button class="btn" onclick="A.atenderAlerta('${a.id}')">Marcar como atendida</button></div>`).join('')}${hero}${body}<p class="foot">el pocito · v${APP_VER}</p></main>
+    <main>${!syncCfg().url ? `<div class="notice">${ic('alert')} <b>Este dispositivo no está conectado a la nube.</b> Lo que se capture aquí no lo verán las demás casas ni el administrador. <button class="link" onclick="A.conectarLink()">Conectar ahora</button></div>` : syncState.ok === false ? `<div class="notice">${ic('alert')} Sin conexión con la nube: ${esc(syncState.msg.replace('Sin conexión con la nube: ', ''))} ${seguro() && !AUTH.get() ? `<button class="btn sm primary" onclick="reautenticar()">Escribir mi PIN</button>` : `<button class="link" onclick="syncNow()">Reintentar</button>`}</div>` : ''}${alertas.map(a => `<div class="alert"><span>EMERGENCIA: ${esc(casaLabel(a.casa))} pidió ayuda · ${fdt(a.fecha)}${a.nota ? ' · ' + esc(a.nota) : ''}</span><button class="btn" onclick="A.atenderAlerta('${a.id}')">Marcar como atendida</button></div>`).join('')}${hero}${body}<p class="foot">el pocito · v${APP_VER}</p></main>
     ${UI.view === 'conteo' ? '' : `<button class="fab" onclick="openQuick()" aria-label="Acciones rápidas">${ic('plus')}</button>`}
     <nav class="bnav">${prim.map(k => { const it = items.find(i => i[0] === k); return `<button class="${UI.view === k ? 'on' : ''}" onclick="go('${k}')"><span class="ic">${ic(TAB_IC[k] || 'dot')}</span><span class="l">${esc(SHORT[k] || it[1])}</span></button>`; }).join('')}
       ${extra ? `<button class="${inMore ? 'on' : ''}" onclick="openMore()"><span class="ic">${ic(inMore ? (TAB_IC[UI.view] || 'grid') : 'grid')}</span><span class="l">${inMore ? esc(SHORT[UI.view] || label) : 'Más'}</span></button>` : ''}</nav>`;
