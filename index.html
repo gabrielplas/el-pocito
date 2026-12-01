@@ -389,32 +389,38 @@ html.imprimiendo,html.imprimiendo body{background:#fff!important;transition:none
   *,*::before,*::after{transition:none!important;animation:none!important}
   body.imprimiendo>*:not(#printArea){display:none!important}
   body.imprimiendo #printArea{display:block!important}
-  html,body.imprimiendo{background:#fff!important;color:#111!important}
+  html,body.imprimiendo{background:#fff!important;color:#121412!important}
   body.imprimiendo{margin:0!important;padding:0!important;min-height:0!important;overflow:visible!important;width:auto!important}
   #printArea,.pr{width:100%;max-width:100%;box-sizing:border-box}
-  .pr{padding:0}
   .pr *{box-sizing:border-box;min-width:0}
   .pr .p2>div,.pr .pk>div{min-width:0}
-  .pr{font-family:"Manrope",-apple-system,Arial,sans-serif;color:#111;font-size:10.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .pr .ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:12px}
-  .pr .pt1{font-size:20pt;font-weight:700;letter-spacing:-.02em}.pr .pt2{font-size:11pt;color:#444;margin-top:2px}
-  .pr .pmeta{text-align:right;font-size:8.5pt;color:#555;line-height:1.4}
-  .pr .pk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
-  .pr .pk div{border:1px solid #ccc;border-radius:8px;padding:8px 10px}.pr .pk span{display:block;font-size:8.5pt;color:#555}.pr .pk b{font-size:13pt}
-  .pr .p2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-  .pr .pc{border:1px solid #ccc;border-radius:8px;padding:10px;break-inside:avoid}
-  .pr h4{margin:0 0 8px;font-size:11pt}
-  .pr .pcat{margin:6px 0}.pr .pcat div{display:flex;justify-content:space-between}.pr .pcat em{font-style:normal;color:#666;font-weight:400;margin-left:4px}
-  .pr .pcat i{display:block;height:6px;background:#eee;border-radius:4px;margin-top:3px;overflow:hidden}.pr .pcat u{display:block;height:100%;background:#4a6b00}
+  .pr{font-family:"Manrope",-apple-system,Arial,sans-serif;color:#121412;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fff}
+  .pr .ph{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px}
+  .pr .pt1{font-size:22pt;font-weight:500;letter-spacing:-.03em;line-height:1.05}.pr .pt2{font-size:10.5pt;color:#5f665e;margin-top:4px}
+  .pr .pmeta{text-align:right;font-size:8pt;color:#5f665e;line-height:1.45}
+  .pr .pk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+  .pr .pk>div{background:#f6f6f1;border:1px solid rgba(11,12,11,.08);border-radius:16px;padding:10px 12px}
+  .pr .pk span{display:block;font-size:8pt;color:#5f665e}.pr .pk b{display:block;font-size:15pt;font-weight:600;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+  .pr .p2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .pr .pc{background:#f6f6f1;border:1px solid rgba(11,12,11,.08);border-radius:16px;padding:12px 14px;break-inside:avoid;margin-bottom:10px}
+  .pr .p2 .pc{margin-bottom:0}
+  .pr h4{margin:0 0 8px;font-size:11.5pt;font-weight:600;letter-spacing:-.01em}
+  .pr .pcat{margin:7px 0}.pr .pcat div{display:flex;justify-content:space-between}.pr .pcat b{font-variant-numeric:tabular-nums}.pr .pcat em{font-style:normal;color:#5f665e;font-weight:400;margin-left:4px}
+  .pr .pcat i{display:block;height:7px;background:rgba(11,12,11,.07);border-radius:6px;margin-top:4px;overflow:hidden}.pr .pcat u{display:block;height:100%;background:#4f6b00;border-radius:6px}
   .pr table{width:100%;border-collapse:collapse}
-  .pr .pcas td{padding:4px 0;border-bottom:1px solid #eee}
-  .pr .pt{font-size:8.5pt;padding:1px 7px;border-radius:10px;white-space:nowrap}.pr .pt.w{background:#fbefd6;color:#7a4b00}.pr .pt.o{background:#e1f3e8;color:#1f6b3f}
-  .pr .pdh{margin-top:4px}
-  .pr .ptab th{text-align:left;font-size:8pt;text-transform:uppercase;letter-spacing:.04em;color:#555;border-bottom:1.5px solid #111;padding:5px 6px}
-  .pr .ptab td{padding:5px 6px;border-bottom:1px solid #e3e3e3;vertical-align:top}
+  .pr .pcas td{padding:5px 0;border-bottom:1px solid rgba(11,12,11,.08)}.pr .pcas tr:last-child td{border-bottom:0}
+  .pr .pt{font-size:7.5pt;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}.pr .pt.w{background:#fbefd6;color:#9a5b00}.pr .pt.o{background:#e1f3e8;color:#1f7a48}
+  .pr .wtab{background:#fff;border:1px solid rgba(11,12,11,.09);border-radius:12px;overflow:hidden;border-collapse:separate;border-spacing:0}
+  .pr .wtab th{text-align:left;font-size:7pt;text-transform:uppercase;letter-spacing:.06em;color:#5f665e;font-weight:600;background:rgba(11,12,11,.03);padding:6px 8px;border-bottom:1px solid rgba(11,12,11,.09)}
+  .pr .wtab td{padding:6px 8px;border-bottom:1px solid rgba(11,12,11,.07);vertical-align:top;font-variant-numeric:tabular-nums}
+  .pr .wtab .ptot td{font-weight:700;background:rgba(11,12,11,.04);border-bottom:0}
+  .pr .pdh{margin:14px 0 6px}
+  .pr .ptab{background:#fff}
+  .pr .ptab th{text-align:left;font-size:8pt;text-transform:uppercase;letter-spacing:.04em;color:#333;border-top:1.5px solid #111;border-bottom:1.5px solid #111;padding:5px 6px;background:#fff}
+  .pr .ptab td{padding:5px 6px;border-bottom:1px solid #d9d9d9;vertical-align:top;background:#fff}
   .pr .ptab tr{break-inside:avoid}.pr .ptab thead{display:table-header-group}
-  .pr .ptab .ptot td{font-weight:700;border-top:1.5px solid #111;border-bottom:0}
-  .pr .r{text-align:right}.pr .nw{white-space:nowrap}.pr .pm{color:#666;font-size:8.5pt}
+  .pr .ptab .ptot td{font-weight:700;border-top:1.5px solid #111;border-bottom:1.5px solid #111}
+  .pr .r{text-align:right}.pr .nw{white-space:nowrap}.pr .pm{color:#5f665e;font-size:8pt;margin:6px 0 0}
   :root{--bg:#fff;--card:#fff;--card-2:#fff;--ink:#111;--muted:#555;--line:#ddd;--line-2:#ccc;--brand:#1f4d3a}
   .top,nav.bnav,.fab,.bmenu,.noprint,.btn,.toast,.splash{display:none!important}
   body,html{background:#fff;color:#111}
@@ -433,7 +439,7 @@ html.imprimiendo,html.imprimiendo body{background:#fff!important;transition:none
 <script>
 'use strict';
 /* ============ Constantes ============ */
-const APP_VER = '3.7.3';
+const APP_VER = '3.7.4';
 const NOVEDADES = [
   ['3.7', 'Finanzas: estado de cuenta del mes con saldo inicial, ingresos, gastos y saldo al cierre, y detalle de ingresos'],
   ['3.6', 'Conteo de caja con botones + y − por denominación · Guardar conteo en bitácora y cuadrarlo contra los movimientos de caja chica con fecha y hora'],
@@ -1245,16 +1251,16 @@ function exportarFinanzas() {
       <div class="pc"><h4>Gastos por categoría</h4>${porCat.length ? porCat.map(([k, v]) => `<div class="pcat"><div><span>${esc(k)}</span><b>${money(v)} <em>${Math.round(v / total * 100)}%</em></b></div><i><u style="width:${Math.max(1, Math.round(v / total * 100))}%"></u></i></div>`).join('') : '<p class="pm">Sin gastos este mes</p>'}</div>
       <div class="pc"><h4>Estado de cuenta por casa</h4><table class="pcas">${casas}</table></div>
     </div>
-    ${(() => { const F = flujoMes(m); return `<h4>Estado de cuenta de ${esc(mesLabel(m))}</h4><table class="ptab pflu"><thead><tr><th></th>${F.ks.map(k => `<th class="r">${esc(CUENTAS[k] || 'Pagado por condóminos')}</th>`).join('')}<th class="r">Total</th></tr></thead><tbody>
+    ${(() => { const F = flujoMes(m); return `<div class="pc"><h4>Estado de cuenta de ${esc(mesLabel(m))}</h4><table class="wtab pflu"><thead><tr><th></th>${F.ks.map(k => `<th class="r">${esc(CUENTAS[k] || 'Pagado por condóminos')}</th>`).join('')}<th class="r">Total</th></tr></thead><tbody>
       <tr><td>Saldo al inicio del mes</td>${F.ks.map(k => `<td class="r nw">${money(F.por[k].inicio)}</td>`).join('')}<td class="r nw"><b>${money(F.inicio)}</b></td></tr>
       <tr><td>+ Ingresos</td>${F.ks.map(k => `<td class="r nw">${money(F.por[k].ent)}</td>`).join('')}<td class="r nw"><b>${money(F.ent)}</b></td></tr>
       <tr><td>− Gastos</td>${F.ks.map(k => `<td class="r nw">${money(F.por[k].sal)}</td>`).join('')}<td class="r nw"><b>${money(F.sal)}</b></td></tr>
       ${F.ks.some(k => F.por[k].tin || F.por[k].tout) ? `<tr><td class="pm">± Traspasos entre cajas</td>${F.ks.map(k => `<td class="r nw pm">${money(F.por[k].tin - F.por[k].tout)}</td>`).join('')}<td class="r nw pm">${money(0)}</td></tr>` : ''}
       <tr class="ptot"><td>Saldo al cierre</td>${F.ks.map(k => `<td class="r nw">${money(F.por[k].cierre)}</td>`).join('')}<td class="r nw">${money(F.cierre)}</td></tr></tbody></table>
       ${F.condo ? `<p class="pm">"Pagado por condóminos" son gastos que una casa pagó de su bolsa (${money(F.condo)}): cuentan como gasto y como aportación de esa casa, por eso no cambian el saldo de las cajas.</p>` : ''}
-      <h4 style="margin-top:12px">Ingresos de ${esc(mesLabel(m))}</h4>${(() => { const R = ingresosResumen(F); return `<table class="ptab"><thead><tr><th>Concepto</th><th>De</th><th>Entró a</th><th class="r">Monto</th></tr></thead><tbody>
+      </div><div class="pc"><h4>Ingresos de ${esc(mesLabel(m))}</h4>${(() => { const R = ingresosResumen(F); return `<table class="wtab"><thead><tr><th>Concepto</th><th>De</th><th>Entró a</th><th class="r">Monto</th></tr></thead><tbody>
       ${R.filas.length ? R.filas.map(x => `<tr><td>${esc(x.concepto)}</td><td>${esc(x.origen)}</td><td>${esc(x.caja)}</td><td class="r nw">${money(x.monto)}</td></tr>`).join('') : '<tr><td colspan="4" class="pm">Sin ingresos</td></tr>'}
-      <tr class="ptot"><td colspan="3">Total</td><td class="r nw">${money(R.total)}</td></tr></tbody></table>${R.notas.map(n => `<p class="pm">${esc(n)}</p>`).join('')}`; })()}<div style="height:12px"></div>`; })()}
+      <tr class="ptot"><td colspan="3">Total</td><td class="r nw">${money(R.total)}</td></tr></tbody></table>${R.notas.map(n => `<p class="pm">${esc(n)}</p>`).join('')}`; })()}</div>`; })()}
     <h4 class="pdh">Detalle de gastos · ${esc(mesLabel(m))}</h4>
     <table class="ptab"><thead><tr><th>Fecha</th><th>Categoría</th><th>Concepto</th><th>Pagado de</th><th class="r">Monto</th><th>Comp.</th></tr></thead><tbody>
       ${g.length ? g.map(x => `<tr><td class="nw">${esc(fdate(x.fecha))}</td><td>${esc(x.categoria)}</td><td>${esc(x.concepto)}${x.proveedor ? `<div class="pm">${esc(x.proveedor)}</div>` : ''}${x.detalle ? `<div class="pm">Nota: ${esc(x.detalle)}</div>` : ''}</td><td>${esc(pagadoDe(x))}</td><td class="r nw">${money(x.monto)}</td><td>${x.comprobante ? 'Sí' : '—'}</td></tr>`).join('') : '<tr><td colspan="6" class="pm">Sin gastos</td></tr>'}
