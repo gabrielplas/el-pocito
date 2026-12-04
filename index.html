@@ -439,8 +439,9 @@ html.imprimiendo,html.imprimiendo body{background:#fff!important;transition:none
 <script>
 'use strict';
 /* ============ Constantes ============ */
-const APP_VER = '3.7.5';
+const APP_VER = '3.8';
 const NOVEDADES = [
+  ['3.8', 'Gastos pagados por el vigilante con su dinero: el administrador los aprueba y le paga; el vigilante confirma que recibió su dinero'],
   ['3.7.5', 'Cuotas y pagos: corregir el nombre o la fecha de una cuota especial en todas las casas'],
   ['3.7', 'Finanzas: estado de cuenta del mes con saldo inicial, ingresos, gastos y saldo al cierre, y detalle de ingresos'],
   ['3.6', 'Conteo de caja con botones + y − por denominación · Guardar conteo en bitácora y cuadrarlo contra los movimientos de caja chica con fecha y hora'],
@@ -700,7 +701,8 @@ function updSyncDot() {
 }
 
 /* ============ Cálculos ============ */
-const gastosValidos = () => db.all('gastos').filter(g => !g.estado || g.estado === 'aprobado');
+const gastosValidos = () => db.all('gastos').filter(g => (!g.estado || g.estado === 'aprobado') && g.cuenta !== 'porvig');
+const vigPorPagar = () => db.all('gastos').filter(g => g.cuenta === 'porvig' && g.estado !== 'rechazado');
 function saldoCasa(n) {
   return sum(db.all('cargos').filter(c => c.casa == n)) - sum(db.all('abonos').filter(a => a.casa == n && a.estado === 'confirmado'));
 }
@@ -1242,7 +1244,7 @@ function exportarFinanzas() {
   const g = sortBy(gastosValidos().filter(x => ym(x.fecha) === m), 'fecha', false);
   const porCat = CATS.map(k => [k, sum(g.filter(x => x.categoria === k))]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
   const total = sum(g);
-  const pagadoDe = x => x.cuenta === 'condomino' ? 'Casa ' + x.casaPaga + (x.reposicion === 'reembolso' ? ' (reembolso)' : ' (a cuenta de cuotas)') : (CUENTAS[x.cuenta] || x.cuenta) + (x.reembolso === 'pagado' ? ' · reembolso a Casa ' + x.casaPaga : '');
+  const pagadoDe = x => x.cuenta === 'condomino' ? 'Casa ' + x.casaPaga + (x.reposicion === 'reembolso' ? ' (reembolso)' : ' (a cuenta de cuotas)') : (CUENTAS[x.cuenta] || x.cuenta) + (x.porVig ? ' · pagado a ' + vigName(x.vigilanteId) : x.reembolso === 'pagado' ? ' · reembolso a Casa ' + x.casaPaga : '');
   const casas = Array.from({ length: NUM_CASAS }, (_, i) => { const n = i + 1, sd = saldoCasa(n); return `<tr><td>${esc(casaLabel(n))}</td><td class="r">${sd > 0.009 ? '<span class="pt w">Debe ' + money(sd) + '</span>' : sd < -0.009 ? '<span class="pt o">A favor ' + money(-sd) + '</span>' : '<span class="pt o">Al corriente</span>'}</td></tr>`; }).join('');
   const html = `<div class="pr">
     <div class="ph"><div><div class="pt1">Finanzas del condominio</div><div class="pt2">${esc(c.nombre)} · ${esc(mesLabel(m))}</div></div>
@@ -1337,7 +1339,7 @@ function gastosTable(rows, admin) {
     { h: 'Fecha', f: g => fdate(g.fecha) },
     { h: 'Categoría', f: g => esc(g.categoria) },
     { h: 'Concepto', f: g => esc(g.concepto) + (g.proveedor ? `<div class="small muted">${esc(g.proveedor)}</div>` : '') + (g.detalle ? `<div class="small" style="margin-top:.2rem;white-space:pre-wrap"><b>Nota:</b> ${esc(g.detalle)}</div>` : '') + (g.estado === 'rechazado' && g.motivoRechazo ? `<div class="small" style="color:var(--bad)">Rechazado: ${esc(g.motivoRechazo)}</div>` : '') },
-    { h: 'Pagado de', f: g => (g.viaCaseta && g.cuenta === 'condomino' ? `<div><span class="tag ${g.casetaEstado === 'pagado' ? 'ok' : 'warn'}">Vía caseta: ${esc(GC_TXT[g.casetaEstado] || '')}</span></div>` : '') + (g.cuenta === 'condomino' ? 'Casa ' + g.casaPaga + (g.reposicion === 'reembolso' ? ' (pide reembolso)' : ' (a cuenta de cuotas)') : esc(CUENTAS[g.cuenta] || g.cuenta)) + (g.reembolso === 'pagado' ? `<div class="small muted">Reembolsado a Casa ${g.casaPaga}</div>` : g.reembolso === 'pendiente' ? `<div><span class="tag warn">Reembolso pendiente</span></div>` : '') },
+    { h: 'Pagado de', f: g => (g.viaCaseta && g.cuenta === 'condomino' ? `<div><span class="tag ${g.casetaEstado === 'pagado' ? 'ok' : 'warn'}">Vía caseta: ${esc(GC_TXT[g.casetaEstado] || '')}</span></div>` : '') + (g.cuenta === 'condomino' ? 'Casa ' + g.casaPaga + (g.reposicion === 'reembolso' ? ' (pide reembolso)' : ' (a cuenta de cuotas)') : esc(CUENTAS[g.cuenta] || g.cuenta)) + (g.porVig ? `<div class="small muted">${g.cuenta === 'porvig' ? 'Lo pagó ' + esc(vigName(g.vigilanteId)) : 'Pagado a ' + esc(vigName(g.vigilanteId)) + ' (lo había pagado él)' + (g.fechaGasto && g.fechaGasto !== g.fecha ? ' · gasto del ' + fdate(g.fechaGasto) : '')}</div>` : g.reembolso === 'pagado' ? `<div class="small muted">Reembolsado a Casa ${g.casaPaga}</div>` : g.reembolso === 'pendiente' ? `<div><span class="tag warn">Reembolso pendiente</span></div>` : '') },
     { h: 'Monto', num: 1, f: g => money(g.monto) },
     { h: 'Comprobante', f: g => fileBtn(g.comprobante) },
     ...(admin ? [{ h: '', f: g => `<span class="nowrap">${g.estado === 'pendiente' ? `<button class="btn sm primary" onclick="A.aprobarGasto('${g.id}')">Aprobar</button> <button class="btn sm" onclick="A.rechazarGasto('${g.id}')">Rechazar</button>` : `<button class="btn sm" onclick="A.gasto('${g.id}')">Editar</button> <button class="btn sm" onclick="A.borrarGasto('${g.id}')">Borrar</button>`}</span>` }] : [])
@@ -1387,7 +1389,7 @@ V.panel = () => {
   const porCobrar = Array.from({ length: NUM_CASAS }, (_, i) => Math.max(0, saldoCasa(i + 1))).reduce((a, b) => a + b, 0);
   const pagosPend = db.all('abonos').filter(a => PEND.includes(a.estado));
   const efVig = db.all('abonos').filter(a => EN_CASETA.includes(a.estado));
-  const gastosPend = db.all('gastos').filter(g => g.estado === 'pendiente');
+  const gastosPend = db.all('gastos').filter(g => g.estado === 'pendiente' && !g.porVig);
   const gMes = sum(gastosValidos().filter(g => ym(g.fecha) === m));
   const serv = db.all('servicios').map(s => ({ s, e: estadoServicio(s) })).filter(x => x.e.dias <= 7).sort((a, b) => a.e.dias - b.e.dias);
   const t = turnoActivo(); const aus = ausenciasEn(today());
@@ -1397,7 +1399,7 @@ V.panel = () => {
   return `${venc ? `<div class="notice">El periodo ${perLabel(c.anio)} terminó el 31 de octubre. <button class="link" onclick="go('reportes')">Genera el acta y entrega a la siguiente casa</button>.</div>` : ''}<div class="sect"><h2>Panel de administración</h2><span class="muted">Periodo ${perLabel(c.anio)} · Administra: ${esc(casaLabel(c.casaAdmin))}</span></div>
   <div class="kpis">${Object.keys(CUENTAS).map(k => kpi(CUENTAS[k], money(saldoCuenta(k)), saldoCuenta(k) < 0 ? 'bad' : '')).join('')}
     ${kpi('Por cobrar a casas', money(porCobrar), porCobrar > 0 ? 'warn' : '')}${kpi('Gastos del mes', money(gMes))}</div>
-  ${(() => { const n = db.all('reservas').filter(r => r.estado === 'solicitada' && r.fecha >= today()).length; return n ? `<div class="notice">${n} solicitud(es) para apartar palapa o estacionamiento. <button class="link" onclick="go('areas')">Autorizar</button></div>` : ''; })()}${(() => { const r = db.all('gastos').filter(g => g.reembolso === 'pendiente'); return r.length ? `<div class="notice">${r.length} reembolso(s) por pagar a condóminos: ${money(sum(r))}. <button class="link" onclick="go('gastos')">Ver</button></div>` : ''; })()}${(() => { const g = db.all('gastos').filter(x => x.viaCaseta && ['por_confirmar', 'en_caseta'].includes(x.casetaEstado)); const ad = db.all('transferencias').filter(t => t.a === 'vigilante' && t.porRecibir); return g.length || ad.length ? `<div class="notice info">${g.length ? `${money(sum(g))} de casas en caseta para pagar gastos (${g.map(x => esc(x.concepto)).join(', ')}). ` : ''}${ad.length ? `${ad.length} adelanto(s) a caseta sin confirmar.` : ''} <button class="link" onclick="go('cajas','vigilante')">Ver caseta</button></div>` : ''; })()}${efVig.length ? `<div class="notice info">Efectivo de casas en caseta sin confirmar: <b>${money(sum(efVig))}</b>${efVig.map(a => `<div class="small">Casa ${a.casa} · ${money(a.monto)} · lo tiene ${esc(a.recibidoPor || 'caseta')} · ${a.estado === 'aviso_vigilante' ? 'falta que el vigilante confirme' : a.estado === 'con_vigilante' ? 'falta que te lo entregue' : 'ya te lo entregó, confírmalo'}</div>`).join('')} <button class="link" onclick="go('cuotas')">Revisar y confirmar</button></div>` : ''}${(pagosPend.length || gastosPend.length) ? `<div class="notice">Por revisar: ${pagosPend.length ? `<button class="link" onclick="go('cuotas')">${pagosPend.length} pago(s) de casas</button>` : ''} ${gastosPend.length ? ` · <button class="link" onclick="go('gastos')">${gastosPend.length} gasto(s) pagados por condóminos</button>` : ''}</div>` : ''}
+  ${(() => { const n = db.all('reservas').filter(r => r.estado === 'solicitada' && r.fecha >= today()).length; return n ? `<div class="notice">${n} solicitud(es) para apartar palapa o estacionamiento. <button class="link" onclick="go('areas')">Autorizar</button></div>` : ''; })()}${(() => { const r = vigPorPagar(); const ap = r.filter(g => g.estado === 'aprobado'), pe = r.filter(g => g.estado === 'pendiente'), sc = vigPorPagarPagado(); return r.length || sc.length ? `<div class="notice">${pe.length ? pe.length + ' gasto(s) pagados por vigilantes por aprobar. ' : ''}${ap.length ? 'Por pagar a vigilantes: <b>' + money(sum(ap)) + '</b>. ' : ''}${sc.length ? sc.length + ' pago(s) a vigilantes sin confirmar. ' : ''}<button class="link" onclick="go('gastos')">Ver</button></div>` : ''; })()}${(() => { const r = db.all('gastos').filter(g => g.reembolso === 'pendiente' && !g.porVig); return r.length ? `<div class="notice">${r.length} reembolso(s) por pagar a condóminos: ${money(sum(r))}. <button class="link" onclick="go('gastos')">Ver</button></div>` : ''; })()}${(() => { const g = db.all('gastos').filter(x => x.viaCaseta && ['por_confirmar', 'en_caseta'].includes(x.casetaEstado)); const ad = db.all('transferencias').filter(t => t.a === 'vigilante' && t.porRecibir); return g.length || ad.length ? `<div class="notice info">${g.length ? `${money(sum(g))} de casas en caseta para pagar gastos (${g.map(x => esc(x.concepto)).join(', ')}). ` : ''}${ad.length ? `${ad.length} adelanto(s) a caseta sin confirmar.` : ''} <button class="link" onclick="go('cajas','vigilante')">Ver caseta</button></div>` : ''; })()}${efVig.length ? `<div class="notice info">Efectivo de casas en caseta sin confirmar: <b>${money(sum(efVig))}</b>${efVig.map(a => `<div class="small">Casa ${a.casa} · ${money(a.monto)} · lo tiene ${esc(a.recibidoPor || 'caseta')} · ${a.estado === 'aviso_vigilante' ? 'falta que el vigilante confirme' : a.estado === 'con_vigilante' ? 'falta que te lo entregue' : 'ya te lo entregó, confírmalo'}</div>`).join('')} <button class="link" onclick="go('cuotas')">Revisar y confirmar</button></div>` : ''}${(pagosPend.length || gastosPend.length) ? `<div class="notice">Por revisar: ${pagosPend.length ? `<button class="link" onclick="go('cuotas')">${pagosPend.length} pago(s) de casas</button>` : ''} ${gastosPend.length ? ` · <button class="link" onclick="go('gastos')">${gastosPend.length} gasto(s) pagados por condóminos</button>` : ''}</div>` : ''}
   <div class="grid2">
     <div class="card"><h3>Caseta hoy</h3><p>De turno: <b>${t ? esc(vigName(t.vigilanteId)) + '</b> desde ' + fdt(t.inicio) : 'Nadie ha iniciado turno</b>'}</p>
       ${aus.length ? aus.map(a => `<div class="small">${esc(vigName(a.vigilanteId))}: ${TIPOS_AUS[a.tipo]} · cubre <b>${esc(a.cubreId ? vigName(a.cubreId) : a.cubreNombre || 'sin asignar')}</b></div>`).join('') : '<div class="small muted">Sin ausencias hoy</div>'}
@@ -1429,11 +1431,12 @@ V.cuotas = () => {
 };
 V.gastos = () => {
   const m = UI.f.gMes || ym(), cat = UI.f.gCat || '', cta = UI.f.gCta || '';
-  const pend = db.all('gastos').filter(g => g.estado === 'pendiente');
+  const pend = db.all('gastos').filter(g => g.estado === 'pendiente' && !g.porVig);
   let rows = gastosValidos().filter(g => (m === 'todo' || ym(g.fecha) === m) && (!cat || g.categoria === cat) && (!cta || g.cuenta === cta));
   return `<div class="sect"><h2>Gastos</h2><div class="row"><button class="btn primary" onclick="A.gasto()">Registrar gasto</button><button class="btn" onclick="A.nomina()">Pagar nómina</button></div></div>
   ${pend.length ? `<div class="card"><h3>Pagados por condóminos · por aprobar</h3><p class="small muted">"A cuenta de cuotas" se abona al saldo de la casa al aprobar. "Reembolso" no toca el saldo: después registras de qué caja se le regresó.</p>${gastosTable(pend, true)}</div>` : ''}
-  ${(() => { const r = db.all('gastos').filter(g => g.reembolso === 'pendiente'); return r.length ? `<div class="card"><h3>Reembolsos por pagar</h3><div class="list">${r.map(g => `<div class="item"><div><div class="t">Casa ${g.casaPaga} · ${money(g.monto)}</div><div class="small muted">${esc(g.concepto)} · aprobado ${fdate(g.fecha)}</div></div><button class="btn sm primary" onclick="A.reembolsar('${g.id}')">Reembolsar</button></div>`).join('')}</div></div>` : ''; })()}
+  ${vigGastosHtml(null, true)}
+  ${(() => { const r = db.all('gastos').filter(g => g.reembolso === 'pendiente' && !g.porVig); return r.length ? `<div class="card"><h3>Reembolsos por pagar</h3><div class="list">${r.map(g => `<div class="item"><div><div class="t">Casa ${g.casaPaga} · ${money(g.monto)}</div><div class="small muted">${esc(g.concepto)} · aprobado ${fdate(g.fecha)}</div></div><button class="btn sm primary" onclick="A.reembolsar('${g.id}')">Reembolsar</button></div>`).join('')}</div></div>` : ''; })()}
   <div class="row">${mesFiltro('gMes')}
     <label class="fld" style="max-width:240px"><span>Categoría</span><select onchange="UI.f.gCat=this.value;render()"><option value="">Todas</option>${CATS.map(c => `<option ${c === cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
     <label class="fld" style="max-width:220px"><span>Pagado de</span><select onchange="UI.f.gCta=this.value;render()"><option value="">Todas</option>${[...Object.entries(CUENTAS), ['condomino', 'Un condómino']].map(([k, l]) => `<option value="${k}" ${k === cta ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
@@ -1777,7 +1780,8 @@ V.c_visitas = () => {
   const esper = sortBy(db.all('preregistros').filter(p => p.fecha === hoy && p.estado !== 'llegó'), 'casa', false);
   const frec = sortBy(db.all('frecuentes'), 'casa', false);
   const hoyV = sortBy(db.all('visitas').filter(v => String(v.entrada).slice(0, 10) === hoy), 'entrada');
-  return `<div class="row mt"><button class="btn primary lg" onclick="A.entrada()">+ Registrar entrada</button><button class="btn lg" onclick="A.paquete()">+ Recibir paquete</button><button class="btn lg" onclick="A.incidencia('caseta')">Reportar problema</button></div>
+  const pv = isCaseta() ? vigPorPagarPagado(SES.vigilanteId) : [];
+  return `${pv.length ? `<div class="notice info">Te pagaron <b>${money(sum(pv))}</b> por gastos que pagaste con tu dinero. <button class="link" onclick="go('c_caja')">Confirmar que lo recibí</button></div>` : ''}<div class="row mt"><button class="btn primary lg" onclick="A.entrada()">+ Registrar entrada</button><button class="btn lg" onclick="A.paquete()">+ Recibir paquete</button><button class="btn lg" onclick="A.incidencia('caseta')">Reportar problema</button></div>
   <div class="mt">${dineroCasetaHtml()}</div>
   <div class="mt">${pagosCasetaHtml()}</div>
   <div class="grid2 mt">
@@ -1796,7 +1800,8 @@ V.c_caja = () => {
   const serv = db.all('servicios').filter(s => s.responsable === 'caseta');
   const porEnt = sum(db.all('abonos').filter(a => a.estado === 'con_vigilante' || a.estado === 'aviso_vigilante'));
   return `<div class="kpis">${kpi('Fondo de caseta', money(saldoCuenta('vigilante')), saldoCuenta('vigilante') < 0 ? 'bad' : '')}${kpi('Cobros por entregar al admin', money(porEnt), porEnt > 0 ? 'warn' : '')}</div>
-  <div class="row"><button class="btn primary lg" onclick="A.pagoCaseta('Otros')">Registrar un pago</button><button class="btn lg" onclick="A.transferencia('vigilante','chica',true)">Devolver dinero</button></div>
+  <div class="row"><button class="btn primary lg" onclick="A.pagoCaseta('Otros')">Registrar un pago</button><button class="btn lg" onclick="A.transferencia('vigilante','chica',true)">Devolver dinero</button><button class="btn lg" onclick="A.pagoCaseta('Otros',null,false,null,{bolsa:1})">Pagué algo con mi dinero</button></div>
+  ${vigGastosHtml(isCaseta() ? SES.vigilanteId : null, !isCaseta())}
   <div class="mt">${pagosCasetaHtml()}</div>
   <div class="mt">${dineroCasetaHtml()}</div>
   ${serv.length ? `<div class="card mt"><h3>Pagos a cargo de caseta</h3>${serv.map(s => { const e = estadoServicio(s); return `<div class="row sp" style="margin:.35rem 0"><span><b>${esc(s.nombre)}</b> ${money(s.monto)} ${esc(s.frecuencia)}</span><span class="row"><span class="tag ${e.cls}">${e.txt}</span><button class="btn sm primary" onclick="A.pagoCaseta('${esc(s.categoria)}','${s.id}')">Pagar</button></span></div>`; }).join('')}</div>` : ''}
@@ -2075,9 +2080,36 @@ A.gastoCondomino = n => openForm('Pagué un gasto del condominio', [
 ], v => { if (!(v.monto > 0)) return 'Escribe el monto'; const via = v.comoPago === 'caseta';
   db.put('gastos', { ...v, cuenta: 'condomino', casaPaga: n, estado: 'pendiente', registradoPor: 'Casa ' + n, ...(via ? { viaCaseta: true, casetaEstado: 'por_confirmar', recibidoPor: vigName(v.vigilanteId), recibidoEn: new Date().toISOString() } : { vigilanteId: '' }) }); },
   { onLive: f => { f.elements.vigilanteId.closest('.fld').style.display = f.elements.comoPago.value === 'caseta' ? '' : 'none'; }, intro: '<p class="small muted">El administrador lo revisa. <b>A cuenta:</b> al aprobarlo se descuenta de tu saldo (si sobra, queda a favor). <b>Reembolso:</b> tu saldo no cambia y el administrador te regresa el dinero.</p>', toast: 'Enviado al administrador' });
-A.aprobarGasto = id => { const g0 = db.get('gastos', id); const g = db.put('gastos', { ...g0, estado: 'aprobado', aprobadoPor: quien(), aprobadoEn: new Date().toISOString(), ...(g0.reposicion === 'reembolso' ? { reembolso: 'pendiente' } : {}) }); syncCompensacion(g); render(); toast(g.reposicion === 'reembolso' ? 'Aprobado · falta reembolsar a Casa ' + g.casaPaga : 'Aprobado y abonado a Casa ' + g.casaPaga); };
+A.aprobarGasto = id => { const g0 = db.get('gastos', id); const g = db.put('gastos', { ...g0, estado: 'aprobado', aprobadoPor: quien(), aprobadoEn: new Date().toISOString(), ...(g0.reposicion === 'reembolso' || g0.porVig ? { reembolso: 'pendiente' } : {}) }); if (g.porVig) { render(); return toast('Aprobado · falta pagarle a ' + vigName(g.vigilanteId)); } syncCompensacion(g); render(); toast(g.reposicion === 'reembolso' ? 'Aprobado · falta reembolsar a Casa ' + g.casaPaga : 'Aprobado y abonado a Casa ' + g.casaPaga); };
 A.reembolsar = id => { const g = db.get('gastos', id); openForm('Reembolsar a Casa ' + g.casaPaga + ' · ' + money(g.monto), [{ name: 'cuenta', label: '¿De dónde sale el dinero?', type: 'select', options: cuentaOpts(['chica', 'banco']) }, { name: 'fechaR', label: 'Fecha', type: 'date', value: today() }], v => { if (saldoCuenta(v.cuenta) < num(g.monto)) return CUENTAS[v.cuenta] + ' solo tiene ' + money(saldoCuenta(v.cuenta)); db.put('gastos', { ...g, cuenta: v.cuenta, reembolso: 'pagado', reembolsadoEn: v.fechaR, reembolsadoPor: quien() }); }, { ok: 'Reembolsar', toast: 'Reembolso registrado' }); };
-A.rechazarGasto = id => { const g = db.get('gastos', id); openForm('Rechazar gasto' + (g.casaPaga ? ' de Casa ' + g.casaPaga : '') + ' · ' + money(g.monto), [{ name: 'motivoRechazo', label: '¿Por qué se rechaza? (la casa lo verá)', type: 'textarea', required: true, full: true }], v => { db.put('gastos', { ...g, estado: 'rechazado', motivoRechazo: v.motivoRechazo, rechazadoPor: quien(), rechazadoEn: new Date().toISOString() }); }, { ok: 'Rechazar', toast: 'Rechazado. La casa verá el motivo', intro: `<p class="small muted">${esc(g.concepto)}${g.detalle ? ' · ' + esc(g.detalle) : ''}</p>` }); };
+A.pagarVig = (vid, gid) => {
+  const xs = vigPorPagar().filter(g => g.vigilanteId === vid && g.estado === 'aprobado' && g.reembolso === 'pendiente' && (!gid || g.id === gid));
+  if (!xs.length) return toast('No hay nada aprobado por pagarle');
+  const tot = sum(xs);
+  openForm('Pagar a ' + vigName(vid) + ' · ' + money(tot), [
+    { name: 'de', label: '¿De dónde sale el dinero?', type: 'select', options: cuentaOpts(['chica', 'banco', 'vigilante']).map(([k, l]) => [k, l + ' · ' + money(saldoCuenta(k))]) },
+    { name: 'fechaP', label: 'Fecha del pago', type: 'date', value: today() },
+    { name: 'comprobantePago', label: 'Comprobante (opcional)', type: 'file', accept: 'image/*,application/pdf', full: true }
+  ], v => {
+    if (saldoCuenta(v.de) < tot - 0.001) return CUENTAS[v.de] + ' solo tiene ' + money(saldoCuenta(v.de));
+    const lote = 'pv' + Date.now();
+    xs.forEach(g => db.put('gastos', { ...g, cuenta: v.de, fechaGasto: g.fechaGasto || g.fecha, fecha: v.fechaP, reembolso: 'pagado', reembolsadoEn: v.fechaP, reembolsadoPor: quien(), loteVig: lote, comprobantePago: v.comprobantePago || '', vigConfirma: v.de === 'vigilante', vigConfirmaEn: v.de === 'vigilante' ? new Date().toISOString() : '' }));
+  }, { ok: 'Pagar ' + money(tot), toast: 'Pago registrado. Falta que el vigilante confirme que lo recibió',
+    intro: `<p class="small muted">${xs.map(g => esc(g.concepto) + ' · ' + money(g.monto)).join('<br>')}</p><p class="small muted">Si eliges <b>Fondo caseta</b>, el vigilante toma su dinero del fondo y no necesita confirmar.</p>` });
+};
+function vigConfirmaPago(vid) { confirmar('¿Confirmas que ya recibiste tu dinero?', () => { vigPorPagarPagado(vid).forEach(g => db.put('gastos', { ...g, vigConfirma: true, vigConfirmaEn: new Date().toISOString() })); render(); toast('Gracias, quedó confirmado'); }); }
+const vigPorPagarPagado = vid => db.all('gastos').filter(g => g.porVig && g.reembolso === 'pagado' && !g.vigConfirma && (!vid || g.vigilanteId === vid));
+function vigGastosHtml(vid, admin) {
+  const xs = db.all('gastos').filter(g => g.porVig && (!vid || g.vigilanteId === vid) && (g.cuenta === 'porvig' && g.estado !== 'rechazado' || g.reembolso === 'pagado' && !g.vigConfirma || !admin && g.estado === 'rechazado' && (g.rechazadoEn || '') > addDays(today(), -15)));
+  if (!xs.length) return '';
+  const vids = [...new Set(xs.map(g => g.vigilanteId))];
+  const st = g => g.estado === 'rechazado' ? `<span class="tag bad">Rechazado</span>${g.motivoRechazo ? `<div class="small" style="color:var(--bad)">${esc(g.motivoRechazo)}</div>` : ''}` : g.estado === 'pendiente' ? '<span class="tag warn">Por aprobar</span>' : g.reembolso === 'pendiente' ? '<span class="tag warn">Aprobado · por pagar</span>' : `<span class="tag ok">Pagado ${fdate(g.reembolsadoEn)} de ${esc(CUENTAS[g.cuenta] || '')}</span><div class="small muted">falta que ${admin ? 'el vigilante confirme' : 'confirmes'} que lo recibió</div>`;
+  return `<div class="card mt"><h3>${admin ? 'Gastos pagados por vigilantes' : 'Lo que pagaste con tu dinero'}</h3>${vids.map(id => { const ys = xs.filter(g => g.vigilanteId === id), porPagar = ys.filter(g => g.estado === 'aprobado' && g.reembolso === 'pendiente'), pagados = ys.filter(g => g.reembolso === 'pagado');
+    return `${admin ? `<div class="row sp mt"><b>${esc(vigName(id))}</b>${porPagar.length ? `<button class="btn sm primary" onclick="A.pagarVig('${id}')">Pagarle ${money(sum(porPagar))}</button>` : ''}</div>` : ''}<div class="list">${ys.map(g => `<div class="item"><div><div class="t">${esc(g.concepto)} · ${money(g.monto)}</div><div class="small muted">${fdate(g.fechaGasto || g.fecha)}${g.proveedor ? ' · ' + esc(g.proveedor) : ''}</div><div style="margin-top:.3rem">${st(g)}</div></div><div class="row">${g.comprobante ? fileBtn(g.comprobante) : ''}${admin && g.estado === 'pendiente' ? `<button class="btn sm primary" onclick="A.aprobarGasto('${g.id}')">Aprobar</button><button class="btn sm" onclick="A.rechazarGasto('${g.id}')">Rechazar</button>` : ''}${admin && g.cuenta === 'porvig' ? `<button class="btn sm ghost" onclick="A.borrarGasto('${g.id}')">Borrar</button>` : ''}</div></div>`).join('')}</div>
+    ${!admin && pagados.length ? `<button class="btn primary mt" onclick="vigConfirmaPago('${id}')">Ya recibí mi dinero (${money(sum(pagados))})</button>` : ''}`; }).join('')}
+    ${!admin ? `<p class="small muted mt">Por aprobar o pagar: <b>${money(sum(xs.filter(g => g.cuenta === 'porvig' && g.estado !== 'rechazado')))}</b></p>` : ''}</div>`;
+}
+A.rechazarGasto = id => { const g = db.get('gastos', id); openForm('Rechazar gasto' + (g.casaPaga ? ' de Casa ' + g.casaPaga : '') + ' · ' + money(g.monto), [{ name: 'motivoRechazo', label: g.porVig ? '¿Por qué se rechaza? (el vigilante lo verá)' : '¿Por qué se rechaza? (la casa lo verá)', type: 'textarea', required: true, full: true }], v => { db.put('gastos', { ...g, estado: 'rechazado', motivoRechazo: v.motivoRechazo, rechazadoPor: quien(), rechazadoEn: new Date().toISOString() }); }, { ok: 'Rechazar', toast: 'Rechazado. La casa verá el motivo', intro: `<p class="small muted">${esc(g.concepto)}${g.detalle ? ' · ' + esc(g.detalle) : ''}</p>` }); };
 A.borrarGasto = id => confirmar('¿Borrar este gasto?', () => {
   const g = db.get('gastos', id);
   if (g.abonoId) db.del('abonos', g.abonoId);
@@ -2270,15 +2302,21 @@ A.pagoCaseta = (cat, servId, desdeAdmin, concF, pre = {}) => {
     { name: 'monto', label: 'Monto', type: 'number', value: dst ? dst.monto : s ? s.monto : '', required: true },
     { name: 'proveedor', label: '¿A quién se le pagó?', value: dst ? dst.destino : s ? s.proveedor : '' },
     { name: 'fecha', label: 'Fecha', type: 'date', value: today() },
+    { name: 'conQue', label: '¿Con qué dinero se pagó?', type: 'select', options: [['fondo', 'Con el fondo de caseta'], ['bolsa', 'Con dinero del vigilante (que se le pague después)']], value: pre.bolsa ? 'bolsa' : 'fondo', full: true },
+    ...(isCaseta() ? [] : [{ name: 'vigilanteId', label: '¿Qué vigilante lo pagó?', type: 'select', options: vigOrden().map(x => [x.id, x.nombre]), value: (turnoActivo() || {}).vigilanteId }]),
     { name: 'comprobante', label: 'Foto del recibo o ticket', type: 'file', full: true }
   ], v => {
     if (!(v.monto > 0)) return 'Escribe el monto';
+    if (v.conQue === 'bolsa') { const vid = isCaseta() ? SES.vigilanteId : v.vigilanteId; if (!vid) return 'Indica qué vigilante lo pagó';
+      const { conQue, conceptoFondo, vigilanteId, ...r } = v;
+      db.put('gastos', { ...r, categoria: catDe(v.conceptoCat), cuenta: 'porvig', porVig: true, vigilanteId: vid, estado: isAdmin() && !isCaseta() ? 'aprobado' : 'pendiente', ...(isAdmin() && !isCaseta() ? { reembolso: 'pendiente', aprobadoPor: quien(), aprobadoEn: new Date().toISOString() } : {}), servicioId: servId || '', destinoId: dst ? dst.id : '', fechaProg: pre.fechaProg || '', noProgramado: !dst, registradoPor: quien() });
+      setTimeout(() => toast(isCaseta() ? 'Registrado. El administrador lo revisa y te paga' : 'Registrado como deuda con ' + vigName(vid)), 100); return; }
     const cF = v.conceptoFondo || ''; const x = cF ? cOpts.find(o => o.c === cF) : null;
     if (x && v.monto > x.disp + 0.001) return 'Para ' + cF + ' solo hay ' + money(x.disp);
     db.put('gastos', { ...v, conceptoFondo: cF, categoria: catDe(v.conceptoCat), cuenta: 'vigilante', estado: 'aprobado', servicioId: servId || '', destinoId: dst ? dst.id : '', fechaProg: pre.fechaProg || '', noProgramado: !dst, registradoPor: quien() });
     if (saldoCuenta('vigilante') < 0) setTimeout(() => toast('El fondo quedó en negativo: avisa al administrador'), 100);
   }, { intro: `<p class="small muted">Dinero disponible en caseta: <b>${money(saldoCuenta('vigilante'))}</b>${dst ? '' : '. Si no estaba programado, se registra como pago no programado y el administrador lo verá.'}</p>`, toast: 'Pago registrado',
-    onLive: f => { if (f.elements.conceptoFondo && f.dataset.lc !== f.elements.conceptoCat.value) { f.dataset.lc = f.elements.conceptoCat.value; if (cOpts.find(o => o.c === f.elements.conceptoCat.value)) f.elements.conceptoFondo.value = f.elements.conceptoCat.value; } } });
+    onLive: f => { const b = f.elements.conQue.value === 'bolsa'; if (f.elements.conceptoFondo) f.elements.conceptoFondo.closest('.fld').style.display = b ? 'none' : ''; if (f.elements.vigilanteId) f.elements.vigilanteId.closest('.fld').style.display = b ? '' : 'none'; if (f.elements.conceptoFondo && f.dataset.lc !== f.elements.conceptoCat.value) { f.dataset.lc = f.elements.conceptoCat.value; if (cOpts.find(o => o.c === f.elements.conceptoCat.value)) f.elements.conceptoFondo.value = f.elements.conceptoCat.value; } } });
 };
 A.adelantoCaseta = (conc) => {
   const cs = conceptosCaseta();
