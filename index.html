@@ -439,8 +439,9 @@ html.imprimiendo,html.imprimiendo body{background:#fff!important;transition:none
 <script>
 'use strict';
 /* ============ Constantes ============ */
-const APP_VER = '3.7.4';
+const APP_VER = '3.7.5';
 const NOVEDADES = [
+  ['3.7.5', 'Cuotas y pagos: corregir el nombre o la fecha de una cuota especial en todas las casas'],
   ['3.7', 'Finanzas: estado de cuenta del mes con saldo inicial, ingresos, gastos y saldo al cierre, y detalle de ingresos'],
   ['3.6', 'Conteo de caja con botones + y − por denominación · Guardar conteo en bitácora y cuadrarlo contra los movimientos de caja chica con fecha y hora'],
   ['3.5', 'Finanzas: exportar el reporte del mes en PDF'],
@@ -1421,6 +1422,9 @@ V.cuotas = () => {
     { h: 'Saldo', num: 1, f: n => { const s = saldoCasa(n); return s > 0.009 ? `<span class="tag warn">Debe ${money(s)}</span>` : s < -0.009 ? `<span class="tag ok">A favor ${money(-s)}</span>` : '<span class="tag ok">Al corriente</span>'; } },
     { h: '', f: n => `<button class="btn sm" onclick="A.verCasa(${n})">Estado de cuenta</button>` }
   ], casas, ['Total', '', money(sum(db.all('cargos'))), money(sum(db.all('abonos').filter(a => a.estado === 'confirmado'))), money(casas.reduce((s, n) => s + saldoCasa(n), 0)), ''])}
+  ${(() => { const g = {}; db.all('cargos').filter(c => c.tipo === 'especial').forEach(c => { const k = JSON.stringify([c.concepto, c.fecha]); (g[k] = g[k] || []).push(c); });
+    const ks = Object.keys(g).sort((a, b) => JSON.parse(b)[1] < JSON.parse(a)[1] ? -1 : 1);
+    return ks.length ? `<div class="card mt"><h3>Cuotas especiales</h3><div class="list">${ks.map(k => { const [con, fec] = JSON.parse(k), cs = g[k]; return `<div class="item"><div><div class="t">${esc(con)}</div><div class="small muted">${fdate(fec)} · ${cs.length} casa(s) · ${money(sum(cs))}</div></div>${isAdmin() ? `<button class="btn sm" onclick="A.renombrarEspecial('${encodeURIComponent(k).replace(/'/g, '%27')}')">Corregir nombre o fecha</button>` : ''}</div>`; }).join('')}</div></div>` : ''; })()}
   <p class="small muted mt">Las compensaciones (cuando un condómino paga un gasto del condominio de su bolsa) aparecen como abono automático en su estado de cuenta al aprobar el gasto.</p>`;
 };
 V.gastos = () => {
@@ -2005,6 +2009,18 @@ A.cuotaEspecial = () => openForm('Cuota especial', [
   if (!usar) return 'Captura el total o el monto por casa';
   usar.forEach((m, i) => { if (m) db.put('cargos', { casa: i + 1, fecha: v.fecha, concepto: v.concepto, monto: m, tipo: 'especial' }); });
 }, { toast: 'Cuota especial creada' });
+A.renombrarEspecial = key => {
+  const [con, fec] = JSON.parse(decodeURIComponent(key));
+  const cs = db.all('cargos').filter(c => c.tipo === 'especial' && c.concepto === con && c.fecha === fec);
+  openForm('Corregir cuota especial', [
+    { name: 'concepto', label: 'Nombre correcto', value: con, required: true, full: true },
+    { name: 'fecha', label: 'Fecha', type: 'date', value: fec, required: true }
+  ], v => {
+    if (!v.concepto.trim()) return 'Escribe el nombre';
+    cs.forEach(c => db.put('cargos', { ...c, concepto: v.concepto.trim(), fecha: v.fecha }));
+    if (v.concepto.trim() !== con) db.all('abonos').forEach(a => { if ((a.concepto || '').includes(con) || (a.nota || '').includes(con)) db.put('abonos', { ...a, concepto: (a.concepto || '').split(con).join(v.concepto.trim()), nota: (a.nota || '').split(con).join(v.concepto.trim()) }); });
+  }, { ok: 'Guardar', toast: 'Cuota especial corregida en todas las casas', intro: `<p class="small muted">Se corrige en las ${cs.length} casas que la tienen (${money(sum(cs))} en total). Los montos no cambian. Si alguien ya la pagó, también se corrige el concepto de su pago.</p>` });
+};
 A.cargo = (n) => openForm('Cargo a una casa', [
   { name: 'casa', label: 'Casa', type: 'select', options: casaOpts(), value: n || '' },
   { name: 'fecha', label: 'Fecha', type: 'date', value: today() },
