@@ -439,8 +439,9 @@ html.imprimiendo,html.imprimiendo body{background:#fff!important;transition:none
 <script>
 'use strict';
 /* ============ Constantes ============ */
-const APP_VER = '3.8';
+const APP_VER = '3.8.1';
 const NOVEDADES = [
+  ['3.8.1', 'Registrar gasto: opción "Lo pagó un vigilante" indicando cuál; queda por pagarle'],
   ['3.8', 'Gastos pagados por el vigilante con su dinero: el administrador los aprueba y le paga; el vigilante confirma que recibió su dinero'],
   ['3.7.5', 'Cuotas y pagos: corregir el nombre o la fecha de una cuota especial en todas las casas'],
   ['3.7', 'Finanzas: estado de cuenta del mes con saldo inicial, ingresos, gastos y saldo al cierre, y detalle de ingresos'],
@@ -2047,17 +2048,21 @@ A.gasto = (id, pre = {}) => {
     { name: 'categoria', label: 'Categoría', type: 'select', options: CATS, value: g.categoria },
     { name: 'concepto', label: 'Concepto', value: g.concepto, required: true, full: true },
     { name: 'monto', label: 'Monto', type: 'number', value: g.monto, required: true },
-    { name: 'cuenta', label: 'Se pagó de', type: 'select', options: [...cuentaOpts(), ['condomino', 'Lo pagó un condómino (abona a su cuota)']], value: g.cuenta },
-    { name: 'casaPaga', label: 'Condómino que lo pagó', type: 'select', options: casaOpts('— No aplica —'), value: g.casaPaga || '' },
+    { name: 'cuenta', label: 'Se pagó de', type: 'select', options: [...cuentaOpts(), ['condomino', 'Lo pagó un condómino (abona a su cuota)'], ['porvig', 'Lo pagó un vigilante (se le paga después)']], value: g.cuenta },
+    { name: 'casaPaga', label: 'Condómino que lo pagó', type: 'select', options: casaOpts('— Elige la casa —'), value: g.casaPaga || '' },
+    { name: 'vigilanteId', label: 'Vigilante que lo pagó', type: 'select', options: [['', '— Elige el vigilante —'], ...vigOrden().map(x => [x.id, x.nombre + (x.rol === 'reemplazo' ? ' (reemplazo)' : '')])], value: g.vigilanteId || '' },
     { name: 'proveedor', label: 'Proveedor / quién recibió', value: g.proveedor },
     { name: 'comprobante', label: 'Ticket, factura o foto', type: 'file', accept: 'image/*,application/pdf', keep: g.comprobante, help: g.comprobante ? 'Ya tiene comprobante; sube otro solo si quieres reemplazarlo' : '' }
   ], v => {
     if (!(v.monto > 0)) return 'Escribe el monto';
     if (v.cuenta === 'condomino' && !v.casaPaga) return 'Indica qué casa lo pagó';
+    if (v.cuenta === 'porvig' && !v.vigilanteId) return 'Indica qué vigilante lo pagó';
     if (v.cuenta !== 'condomino') v.casaPaga = '';
-    const rec = db.put('gastos', { ...g, ...v, casaPaga: v.casaPaga ? +v.casaPaga : '', estado: 'aprobado', registradoPor: g.registradoPor || quien() });
+    const pv = v.cuenta === 'porvig' ? { porVig: true, reembolso: 'pendiente', aprobadoPor: g.aprobadoPor || quien(), aprobadoEn: g.aprobadoEn || new Date().toISOString() } : g.porVig && g.reembolso === 'pagado' ? {} : { porVig: false, vigilanteId: '', ...(g.porVig ? { reembolso: '' } : {}) };
+    const rec = db.put('gastos', { ...g, ...v, ...pv, casaPaga: v.casaPaga ? +v.casaPaga : '', estado: 'aprobado', registradoPor: g.registradoPor || quien() });
     syncCompensacion(rec);
-  });
+    if (v.cuenta === 'porvig') setTimeout(() => toast('Registrado · falta pagarle a ' + vigName(v.vigilanteId)), 100);
+  }, { onLive: f => { const c = f.elements.cuenta.value; f.elements.casaPaga.closest('.fld').style.display = c === 'condomino' ? '' : 'none'; f.elements.vigilanteId.closest('.fld').style.display = c === 'porvig' ? '' : 'none'; } });
 };
 function syncCompensacion(g) {
   const ab = g.abonoId && db.get('abonos', g.abonoId);
